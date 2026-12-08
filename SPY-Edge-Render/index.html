@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SPY 15m Edge — live trend calls</title>
+<script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+:root{
+  --bg:#0a0d13; --panel:#11151f; --panel2:#151a26; --line:#1f2636; --text:#dde3ee; --muted:#7c8699; --dim:#566074;
+  --up:#16c784; --down:#ea3943; --amber:#f0b90b; --blue:#4f8cff; --violet:#a78bfa; --orange:#ff7a45;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:13px/1.4 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif}
+.num{font-variant-numeric:tabular-nums;font-family:"SF Mono",ui-monospace,Menlo,monospace}
+header{display:flex;align-items:center;gap:16px;padding:10px 16px;border-bottom:1px solid var(--line);background:#0d1119;position:sticky;top:0;z-index:5;flex-wrap:wrap}
+.brand{font-weight:800;letter-spacing:.5px;font-size:15px}
+.brand b{color:var(--amber)}
+.pill{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--dim)}
+.dot.ok{background:var(--up);box-shadow:0 0 6px var(--up)}.dot.warn{background:var(--amber)}.dot.bad{background:var(--down)}
+.spacer{flex:1}
+button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:5px 10px;font:inherit;font-size:12px;cursor:pointer}
+button:hover{border-color:#334}
+button.on{background:#1d2a44;border-color:var(--blue);color:#cfe0ff}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:12px;padding:12px}
+@media(max-width:1100px){.wrap{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}
+.card h3{margin:0 0 10px;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card h3 .r{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:400}
+.col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.stats{display:grid;grid-template-columns:1.3fr 1.1fr 1fr 1.2fr 1fr;gap:12px}
+@media(max-width:800px){.stats{grid-template-columns:1fr 1fr}}
+.stat .lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px}
+.stat .val{font-size:26px;font-weight:700;margin-top:2px;white-space:nowrap}
+.stat .sub{font-size:12px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.up{color:var(--up)}.down{color:var(--down)}.amber{color:var(--amber)}.muted{color:var(--muted)}
+.bar{height:6px;background:#1a2030;border-radius:4px;overflow:hidden;margin-top:8px}
+.bar>i{display:block;height:100%;background:var(--blue);transition:width .25s}
+#chart{height:460px}
+#rsichart{height:90px}#macdchart{height:100px}
+#mmchart{height:140px}
+.tf{display:flex;gap:6px;flex-wrap:wrap}
+.tools{display:flex;gap:5px;flex-wrap:wrap;margin:-2px 0 8px}
+.tools button{padding:3px 8px;font-size:11px}
+.legend{display:flex;gap:12px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.legend span::before{content:"";display:inline-block;width:10px;height:3px;margin-right:6px;vertical-align:middle;background:currentColor}
+#sigCard{border-width:2px;transition:border-color .3s, background .3s}
+#sigAction{font-size:34px;font-weight:900;letter-spacing:.5px;line-height:1.1}
+#sigSub{font-size:13px;color:var(--muted);margin-top:4px}
+.sig-up{border-color:var(--up)!important;background:linear-gradient(180deg,#0f2a20,var(--panel))!important}
+.sig-down{border-color:var(--down)!important;background:linear-gradient(180deg,#2c1216,var(--panel))!important}
+.sig-wait{border-color:var(--amber)!important}
+.sig-closed{border-color:#3a4256!important}
+.kv{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}
+.kv div{background:var(--panel2);border-radius:8px;padding:8px}
+.kv .k{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px}
+.kv .v{font-size:17px;font-weight:700;margin-top:2px}
+ul.reasons{margin:12px 0 0;padding-left:18px;color:#c3cad8}
+ul.reasons li{margin:3px 0}
+.probrow{display:flex;align-items:center;gap:10px;margin:8px 0}
+.probrow .name{width:100px;color:var(--muted);font-size:12px}
+.probrow .track{flex:1;height:22px;background:linear-gradient(90deg,#2a1418 0 50%,#10261d 50% 100%);border-radius:6px;position:relative;overflow:hidden}
+.probrow .track i{position:absolute;top:0;bottom:0;width:3px;background:#fff;border-radius:2px;transition:left .3s}
+.probrow .track::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:#3a4256}
+.probrow .pv{width:56px;text-align:right;font-weight:700;font-size:15px}
+table{width:100%;border-collapse:collapse}
+td,th{padding:4px 6px;text-align:right}
+th{font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.7px}
+td:first-child,th:first-child{text-align:left}
+tr+tr td{border-top:1px solid #182030}
+.chip{display:inline-block;padding:1px 7px;border-radius:4px;font-size:10px;font-weight:700;white-space:nowrap}
+.chip.bull,.chip.w{background:#0f3324;color:var(--up)}.chip.bear,.chip.l{background:#3a1519;color:var(--down)}.chip.neu,.chip.p{background:#22283a;color:var(--muted)}
+.chip.ev{background:#2a2f18;color:var(--amber)}
+.small{font-size:12px}
+.note{font-size:11px;color:var(--dim);line-height:1.5}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:800px){.grid2{grid-template-columns:1fr}}
+input[type=number]{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:6px;padding:5px 8px;font:inherit}
+label.f{display:block;font-size:11px;color:var(--muted);margin-bottom:8px}
+#overlay{position:fixed;inset:0;background:rgba(5,7,11,.82);display:flex;align-items:center;justify-content:center;z-index:50}
+#overlay .box{width:440px;text-align:center}
+#settings{display:none;position:absolute;right:16px;top:50px;width:290px;z-index:20;box-shadow:0 10px 40px #000a}
+.callbox{display:grid;grid-template-columns:1.4fr 1fr;gap:10px}
+.callbox>div{background:var(--panel2);border-radius:8px;padding:10px}
+.callbox .k{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px}
+.callbox .big{font-size:24px;font-weight:900;margin-top:2px}
+.dots{display:flex;gap:3px;margin-top:6px;flex-wrap:wrap}
+.dots i{width:12px;height:12px;border-radius:3px;display:block}
+.dots i.w{background:var(--up)}.dots i.l{background:var(--down)}.dots i.p{background:#3a4256}
+.bias{font-size:22px;font-weight:900}
+.meter{height:10px;border-radius:5px;background:linear-gradient(90deg,var(--down),#3a4256 50%,var(--up));position:relative;margin:8px 0 4px}
+.meter i{position:absolute;top:-4px;width:4px;height:18px;background:#fff;border-radius:2px;transition:left .4s}
+#news{max-height:260px;overflow:auto}
+.nw{padding:6px 2px;border-bottom:1px solid #182030;font-size:12px}
+.nw a{color:#c3cad8;text-decoration:none}.nw a:hover{text-decoration:underline}
+.swim{position:fixed;left:0;z-index:60;pointer-events:none;display:flex;align-items:center;gap:10px;animation:swim 7s linear forwards}
+.swim .fish{display:inline-block;transform:scaleX(-1);filter:drop-shadow(0 4px 14px rgba(79,140,255,.55));animation:bob 1.1s ease-in-out infinite}
+.swim .lbl{font-weight:800;font-size:14px;padding:5px 10px;border-radius:999px;white-space:nowrap;box-shadow:0 4px 20px #0008}
+.swim.buy .lbl{background:#0f3324;color:var(--up);border:1px solid var(--up)}
+.swim.sell .lbl{background:#3a1519;color:var(--down);border:1px solid var(--down)}
+@keyframes swim{from{transform:translateX(-300px)}to{transform:translateX(calc(100vw + 60px))}}
+@keyframes bob{0%,100%{margin-top:0}50%{margin-top:-10px}}
+
+/* ---------- phone layout ---------- */
+@media(max-width:700px){
+  html,body{font-size:14px}
+  header{gap:8px 10px;padding:8px 10px}
+  header .spacer{display:none}
+  header .pill{font-size:11px}
+  #clock{order:-1;margin-left:auto}
+  header button{padding:6px 9px}
+  .wrap{display:flex;flex-direction:column;gap:10px;padding:8px}
+  .wrap>.col{display:contents}
+  .m-stats{order:1}#sigCard{order:2}.m-calls{order:3}.m-prob{order:4}.m-chart{order:5}.m-mm{order:6}
+  .m-read{order:7}.wrap .grid2{order:8}.m-news{order:9}.wrap>.col>p.note{order:10}
+  .card{padding:10px;border-radius:9px}
+  .stats{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+  .stat .sub{white-space:normal}
+  .wrap>.col>*{min-width:0;max-width:100%}
+  html,body{overflow-x:hidden}
+  .stats>.stat:last-child{grid-column:1/-1}
+  .stat .val{font-size:21px}
+  #sigAction{font-size:30px}
+  .kv{gap:6px}.kv .v{font-size:15px}
+  .callbox{grid-template-columns:1fr 1fr;gap:8px}
+  .callbox .big{font-size:21px}
+  #chart{height:320px}
+  #rsichart{height:70px}#macdchart{height:80px}#mmchart{height:120px}
+  .card h3 .r.tf{margin-left:0}
+  .tools button{padding:5px 9px}
+  .probrow .name{width:86px}
+  table{font-size:12px}td,th{padding:4px 3px}
+  #settings{position:fixed;left:8px;right:8px;top:56px;width:auto}
+  #overlay .box{width:calc(100vw - 32px)}
+  #news{max-height:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">SPY<b>·15</b> EDGE</div>
+  <div class="pill"><span class="dot" id="dotD"></span><span id="dataPill">Market data</span></div>
+  <div class="pill"><span class="dot" id="dotS"></span><span id="mktPill">Market</span></div>
+  <div class="pill"><span class="dot" id="dotM"></span><span id="modelPill">Model</span></div>
+  <div class="spacer"></div>
+  <div class="num muted" id="clock"></div>
+  <button id="btnWhale" title="Swimming whale + sound when a 1-minute volume surge hits SPY">🐋 Surges on</button>
+  <button id="btnSound" title="Sound when a confident call locks">🔔 Alerts off</button>
+  <button id="btnSettings">⚙ Settings</button>
+</header>
+
+<div class="card" id="settings">
+  <h3>Settings</h3>
+  <label class="f" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="cfgAuto"> Auto-pick the odds bar (keeps tested accuracy ≥ 85%)</label>
+  <label class="f">Confident call odds bar (%, 55–99) — used when auto is off<input type="number" id="cfgConf" step="1" min="55" max="99"></label>
+  <label class="f">Confident calls only in the first N minutes (1–14)<input type="number" id="cfgBy" step="1" min="1" max="14"></label>
+  <label class="f">Volume surge = this many × normal 1-min volume<input type="number" id="cfgSurge" step="0.5" min="2"></label>
+  <label class="f">Training history (days, 5–29)<input type="number" id="cfgDays" step="1" min="5" max="29"></label>
+  <div style="display:flex;gap:8px"><button id="cfgSave">Save</button><button id="cfgClear">Clear track record</button></div>
+  <p class="note">Changing training days retrains on the next page load.</p>
+</div>
+
+<div id="overlay"><div class="box card">
+  <h3 style="justify-content:center">Studying the market</h3>
+  <div id="loadMsg" class="small">Loading SPY history…</div>
+  <div class="bar"><i id="loadBar" style="width:0%"></i></div>
+  <p class="note">Pulling a month of 1-minute SPY, QQQ and VIX bars, computing every indicator on every 15-minute window, and testing which ones actually predicted the result.</p>
+</div></div>
+
+<div class="wrap">
+  <div class="col">
+    <div class="stats m-stats">
+      <div class="card stat"><div class="lbl">SPY</div><div class="val num" id="price">—</div><div class="sub num" id="priceSub">—</div></div>
+      <div class="card stat"><div class="lbl">Window open</div><div class="val num amber" id="strike">—</div><div class="sub" id="strikeSub">—</div></div>
+      <div class="card stat"><div class="lbl">Distance</div><div class="val num" id="dist">—</div><div class="sub num" id="distSub">—</div></div>
+      <div class="card stat"><div class="lbl">Time left</div><div class="val num" id="tleft">—</div><div class="bar"><i id="tbar"></i></div></div>
+      <div class="card stat"><div class="lbl">Right now</div><div class="val" id="nowSide">—</div><div class="sub" id="nowSub">—</div></div>
+    </div>
+
+    <div class="card m-chart">
+      <h3>SPY candles · ET
+        <span class="legend" style="margin-left:8px"><span style="color:#4f8cff">EMA 9</span><span style="color:#a78bfa">EMA 21</span><span style="color:#f0b90b">SMA 50</span><span style="color:#ff7a45">SMA 200</span><span style="color:#e8ecf3">VWAP</span></span>
+        <span class="r tf"><button data-tf="60" class="on">1m</button><button data-tf="300">5m</button><button data-tf="900">15m</button></span></h3>
+      <div class="tools" id="tools"></div>
+      <div id="chart"></div>
+      <div class="small muted" style="margin:6px 0 2px">RSI 14 <span class="num" id="rsiTxt"></span></div>
+      <div id="rsichart"></div>
+      <div class="small muted" style="margin:6px 0 2px">MACD 12·26·9 <span class="num" id="macdTxt"></span></div>
+      <div id="macdchart"></div>
+    </div>
+
+    <div class="card m-mm">
+      <h3>This window: odds SPY closes UP <span class="legend" style="margin-left:12px"><span style="color:var(--violet)">Best model (live odds)</span><span style="color:var(--blue)">With all indicators</span></span><span class="r muted small" id="mmNote"></span></h3>
+      <div id="mmchart"></div>
+    </div>
+
+    <div class="grid2" style="align-items:start">
+      <div class="card">
+        <h3>Indicator readings <span class="r muted small">on 1m and 5m bars</span></h3>
+        <table id="indTbl"></table>
+        <p class="note" style="margin-top:8px">Bull/bear here is the textbook read. How often each one was actually right is in the report card.</p>
+      </div>
+      <div class="card">
+        <h3>Chart drawings <span class="r muted small">auto-drawn</span></h3>
+        <table id="lvlTbl"></table>
+        <p class="note" style="margin-top:8px">Support/resistance = prices where SPY turned 2+ times in the last 5 sessions (5-min swing points). Trend lines join the last two swing highs and the last two swing lows.</p>
+      </div>
+    </div>
+
+    <div class="grid2" style="align-items:start">
+      <div class="card">
+        <h3>Backtest (out of sample)</h3>
+        <div id="btStats" class="small muted">Waits for training to finish…</div>
+      </div>
+      <div class="card">
+        <h3>Report card: which indicators actually work</h3>
+        <div id="modelStats" class="small muted">Training…</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="card" id="sigCard">
+      <h3>Trend call · next 15 min <span class="r muted small" id="sigAge"></span></h3>
+      <div id="sigAction">LOADING</div>
+      <div id="sigSub">Waiting for data…</div>
+      <div class="kv">
+        <div><div class="k">Odds UP</div><div class="v num" id="sigWin">—</div></div>
+        <div><div class="k">Expected move</div><div class="v num" id="sigEm">—</div></div>
+        <div><div class="k">Window</div><div class="v num" id="sigWin2">—</div></div>
+      </div>
+      <ul class="reasons" id="sigReasons"></ul>
+      <p class="note" style="margin:6px 0 0">▲/▼ = pushes the odds up/down, based on what each signal actually did in the last month (sometimes the opposite of the textbook, e.g. below VWAP has tended to bounce).</p>
+    </div>
+
+    <div class="card m-calls">
+      <div class="callbox">
+        <div><div class="k" id="callLbl">Early call · 3 min in · 60%+ odds</div><div class="big" id="callNow">—</div><div class="small muted" id="callSub">Locks 3 minutes into each window</div></div>
+        <div><div class="k">Early record</div><div class="big num" id="callRec">0-0</div><div class="small muted" id="callPct">—</div><div class="dots" id="callDots"></div></div>
+      </div>
+      <div class="callbox" style="margin-top:10px">
+        <div id="confBox"><div class="k" id="confLbl">Confident call · ≥ 80%</div><div class="big" id="confNow">—</div><div class="small muted" id="confSub">Calls only early in the window</div></div>
+        <div><div class="k">Confident record</div><div class="big num" id="confRec">0-0</div><div class="small muted" id="confPct">—</div><div class="dots" id="confDots"></div></div>
+      </div>
+    </div>
+
+    <div class="card m-read">
+      <h3>Market read · today's trend <span class="r muted small" id="readNote"></span></h3>
+      <div style="display:flex;align-items:baseline;gap:10px"><div class="bias" id="biasTxt">—</div><div class="small muted" id="biasSub"></div></div>
+      <div class="meter"><i id="biasI" style="left:50%"></i></div>
+      <table id="readTbl" style="margin-top:8px"></table>
+    </div>
+
+    <div class="card m-prob">
+      <h3>Probability SPY closes this window UP</h3>
+      <div class="probrow"><div class="name"><b style="color:var(--text)">Best model</b></div><div class="track"><i id="pFinalI"></i></div><div class="pv num" id="pFinal">—</div></div>
+      <div class="probrow"><div class="name">All indicators</div><div class="track"><i id="pBaseI"></i></div><div class="pv num" id="pBase">—</div></div>
+      <div class="small muted" id="pGap" style="margin-top:6px">—</div>
+    </div>
+
+    <div class="card m-news">
+      <h3>Headlines <span class="r muted small" id="newsNote"></span></h3>
+      <div id="news"><div class="note">Loading…</div></div>
+    </div>
+
+    <p class="note">For information only, not financial advice. 15-minute stock moves are mostly random: the model estimates odds, it can't see the future, and nobody (including this) knows for sure what the market will do. Data is Yahoo Finance, near real time; Robinhood's own quote can differ by a cent or two. This never places trades.</p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ============================ utils ============================ */
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const sigmoid = x => 1 / (1 + Math.exp(-x));
+const fmt = (n, d = 2) => (n == null || !isFinite(n)) ? '—' : n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+const usd = (n, d = 2) => (n == null || !isFinite(n)) ? '—' : (n < 0 ? '-$' : '$') + fmt(Math.abs(n), d);
+const sgn = (n, d = 2) => (n == null || !isFinite(n)) ? '—' : (n >= 0 ? '+' : '-') + fmt(Math.abs(n), d);
+const pct = (p, d = 0) => (p == null || !isFinite(p)) ? '—' : (p * 100).toFixed(d) + '%';
+const nowS = () => Date.now() / 1000;
+
+/* ---- New York time ---- */
+const offCache = new Map();
+function etOff(t) { // seconds to add to UTC to get New York wall time
+  const d = Math.floor(t / 86400); let o = offCache.get(d);
+  if (o == null) {
+    const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+      .formatToParts(new Date((d * 86400 + 43200) * 1000)).map(x => [x.type, x.value]));
+    o = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute) / 1000 - (d * 86400 + 43200); offCache.set(d, o);
+  }
+  return o;
+}
+const loc = t => t + etOff(t);
+const etDay = t => Math.floor(loc(t) / 86400);
+const etMin = t => Math.floor((loc(t) % 86400 + 86400) % 86400 / 60);
+const dowOf = day => (day + 4) % 7;   // 0 = Sunday
+const isReg = t => { const m = etMin(t); return m >= 570 && m < 960; };
+const hhmm = t => { const m = etMin(t); return `${((m / 60 | 0) + 11) % 12 + 1}:${String(m % 60).padStart(2, '0')}${m < 720 ? 'am' : 'pm'}`; };
+function windowOf(t) { // 15-minute windows from 9:30 to 4:00 ET
+  if (!isReg(t)) return null;
+  const m = etMin(t), o = Math.floor(t / 60) * 60 - ((m - 570) % 15) * 60;
+  return { o, c: o + 900, n: Math.floor((m - 570) / 15) };
+}
+function marketState(t) {
+  const day = etDay(t), m = etMin(t), wd = dowOf(day) >= 1 && dowOf(day) <= 5;
+  if (wd && m >= 570 && m < 960) return 'open';
+  if (wd && m >= 240 && m < 570) return 'pre';
+  if (wd && m >= 960 && m < 1200) return 'post';
+  return 'closed';
+}
+function nextOpen(t) {
+  let day = etDay(t); if (etMin(t) >= 570) day++;
+  while (dowOf(day) === 0 || dowOf(day) === 6) day++;
+  const guess = day * 86400 + 570 * 60; return guess - etOff(guess);
+}
+const fmtLeft = s => { s = Math.max(0, Math.round(s)); const h = s / 3600 | 0, m = (s % 3600) / 60 | 0, x = s % 60; return h ? `${h}h ${m}m` : `${m}:${String(x).padStart(2, '0')}`; };
+
+/* ---- indicators ---- */
+function ema(a, n) { const k = 2 / (n + 1), o = new Array(a.length).fill(null); let e = null;
+  for (let i = 0; i < a.length; i++) { e = e == null ? a[i] : a[i] * k + e * (1 - k); if (i >= n - 1) o[i] = e; } return o; }
+function sma(a, n) { const o = new Array(a.length).fill(null); let s = 0;
+  for (let i = 0; i < a.length; i++) { s += a[i]; if (i >= n) s -= a[i - n]; if (i >= n - 1) o[i] = s / n; } return o; }
+function rsi(a, n = 14) { const o = new Array(a.length).fill(null); let g = 0, l = 0;
+  for (let i = 1; i < a.length; i++) { const d = a[i] - a[i - 1], up = Math.max(d, 0), dn = Math.max(-d, 0);
+    if (i <= n) { g += up / n; l += dn / n; if (i === n) o[i] = l === 0 ? 100 : 100 - 100 / (1 + g / l); }
+    else { g = (g * (n - 1) + up) / n; l = (l * (n - 1) + dn) / n; o[i] = l === 0 ? 100 : 100 - 100 / (1 + g / l); } }
+  return o; }
+function macd(a) { const f = ema(a, 12), s = ema(a, 26), m = a.map((_, i) => f[i] != null && s[i] != null ? f[i] - s[i] : null);
+  const first = m.findIndex(x => x != null), sig = new Array(a.length).fill(null);
+  if (first >= 0) { const e = ema(m.slice(first), 9); e.forEach((v, j) => sig[first + j] = v); }
+  return { m, sig, h: m.map((v, i) => v != null && sig[i] != null ? v - sig[i] : null) }; }
+function boll(a, n = 20, k = 2) { const mid = sma(a, n), up = [], lo = [];
+  for (let i = 0; i < a.length; i++) { if (mid[i] == null) { up.push(null); lo.push(null); continue; }
+    let v = 0; for (let j = i - n + 1; j <= i; j++) v += (a[j] - mid[i]) ** 2; const sd = Math.sqrt(v / n);
+    up.push(mid[i] + k * sd); lo.push(mid[i] - k * sd); }
+  return { mid, up, lo }; }
+function vwapOf(bars) { // regular session only, resets daily; with ±1σ/±2σ bands
+  const v = [], s1 = []; let day = null, pv = 0, vv = 0, p2 = 0;
+  for (const b of bars) {
+    if (!isReg(b.time)) { v.push(null); s1.push(null); continue; }
+    const d = etDay(b.time); if (d !== day) { day = d; pv = vv = p2 = 0; }
+    const tp = (b.high + b.low + b.close) / 3, vol = Math.max(b.volume, 1);
+    pv += tp * vol; vv += vol; p2 += tp * tp * vol;
+    const w = pv / vv; v.push(w); s1.push(Math.sqrt(Math.max(0, p2 / vv - w * w)));
+  }
+  return { v, s1 };
+}
+
+/* ============================ config & state ============================ */
+const CFG = Object.assign({ openAt: 3, openMin: 0.6, confThr: 0.85, confBy: 6, confAuto: true, surge: 4, histDays: 29, sound: true, whaleFx: true,
+  ov: { ema9: true, ema21: true, sma50: true, sma200: false, vwap: true, bands: false, bb: false, levels: true, trend: true, ext: true } },
+  JSON.parse(localStorage.getItem('spy15_cfg') || '{}'));
+const saveCfg = () => localStorage.setItem('spy15_cfg', JSON.stringify(CFG));
+if (!CFG.v2) { CFG.confAuto = true; CFG.confBy = 6; CFG.v2 = true; saveCfg(); } // early calls + auto-tuned bar
+if (!localStorage.getItem('spy15_since')) localStorage.setItem('spy15_since', String(Date.now()));
+
+const S = {
+  bars: [], ctx: { QQQ: [], '^VIX': [], IWM: [], 'ES=F': [], '^TNX': [], 'DX-Y.NYB': [] }, meta: {}, ctxMeta: {}, daily: [],
+  lastOK: 0, err: 0, tf: 60, model: null, base: null, sig: null, mm: [], mmWin: null, news: [],
+  calls: JSON.parse(localStorage.getItem('spy15_calls') || '[]'),
+  conf: JSON.parse(localStorage.getItem('spy15_conf') || '[]'),
+  prevModel: JSON.parse(localStorage.getItem('spy15_model') || 'null'),
+  surgeSeen: new Set(),
+};
+
+/* ============================ data ============================ */
+async function api(path) { const r = await fetch(path, { cache: 'no-store' }); const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); return j; }
+const toBars = a => a.map(b => ({ time: b[0], open: b[1], high: b[2], low: b[3], close: b[4], volume: b[5] }));
+function merge(list, fresh) {
+  const m = new Map(list.map(b => [b.time, b])); for (const b of fresh) m.set(b.time, b);
+  const out = [...m.values()].sort((a, b) => a.time - b.time); const cut = nowS() - 31 * 86400;
+  return out.filter(b => b.time >= cut);
+}
+async function pollSPY() {
+  try {
+    const j = await api('/api/live?sym=SPY');
+    S.meta = j.meta; const before = S.bars.length;
+    S.bars = merge(S.bars, toBars(j.bars)); S.lastOK = Date.now(); S.err = 0;
+    onBars(S.bars.length !== before);
+  } catch (e) { S.err++; }
+}
+async function pollCtx() {
+  for (const sym of Object.keys(S.ctx)) {
+    try { const j = await api('/api/live?sym=' + encodeURIComponent(sym)); S.ctxMeta[sym] = j.meta; S.ctx[sym] = merge(S.ctx[sym], toBars(j.bars)); } catch (_) {}
+  }
+}
+async function pollNews() { try { S.news = await api('/api/news'); renderNews(); } catch (_) {} }
+
+/* ============================ the model ============================ */
+// One row per (15-min window, minute into it). Features are scaled so "1" ~ one typical move.
+const FEATS = ['z', 'vwap', 'ema', 'rsi', 'macd', 'bb', 'mom', 'trend', 'day', 'qqq', 'vix', 'z3', 'zm', 'pw'];
+const FNAME = { z: 'Price vs window open', vwap: 'VWAP', ema: 'EMA 9 vs 21', rsi: 'RSI 14', macd: 'MACD', bb: 'Bollinger %B', mom: '15-min momentum',
+  trend: 'SMA 50 trend', day: 'Day change', qqq: 'QQQ vs SPY', vix: 'VIX direction', z3: 'Big-move curve', zm: 'Price vs open × time', pw: 'Previous 15 min' };
+
+function buildSeries(bars) { // regular-session 1m series with every indicator the model reads
+  const reg = bars.filter(b => isReg(b.time)), c = reg.map(b => b.close);
+  const X = { reg, c, ema9: ema(c, 9), ema21: ema(c, 21), sma50: sma(c, 50), rsi: rsi(c), macd: macd(c).h, bb: boll(c), vw: vwapOf(reg).v,
+    day: reg.map(b => etDay(b.time)), sig: new Array(reg.length).fill(null), prevClose: new Array(reg.length).fill(null), idx: new Map() };
+  reg.forEach((b, i) => X.idx.set(b.time, i));
+  const q = []; let s = 0, s2 = 0;
+  for (let i = 1; i < reg.length; i++) {
+    if (X.day[i] === X.day[i - 1]) { const r = Math.log(c[i] / c[i - 1]); q.push(r); s += r; s2 += r * r; if (q.length > 60) { const o = q.shift(); s -= o; s2 -= o * o; } }
+    if (q.length >= 20) X.sig[i] = Math.max(1.5e-4, Math.sqrt(Math.max(0, s2 / q.length - (s / q.length) ** 2)));
+  }
+  let pc = null, last = null;
+  for (let i = 0; i < reg.length; i++) { if (i && X.day[i] !== X.day[i - 1]) pc = last; X.prevClose[i] = pc; last = c[i]; }
+  return X;
+}
+function ctxAt(sym, t) { const m = S.ctxIdx && S.ctxIdx[sym]; if (!m) return null; for (let k = 0; k <= 5; k++) { const v = m.get(t - k * 60); if (v != null) return v; } return null; }
+function rebuildCtxIdx() { S.ctxIdx = {}; for (const s of ['QQQ', '^VIX']) S.ctxIdx[s] = new Map(S.ctx[s].map(b => [b.time, b.close])); }
+
+function features(X, i, T, m, P, first) { // m = minutes elapsed in the window (can be fractional live)
+  const sig = X.sig[i]; if (sig == null || X.sma50[i] == null || X.rsi[i] == null || X.macd[i] == null || X.bb.mid[i] == null || i < 15) return null;
+  const left = Math.max(0.25, 15 - m), tl = left / 15, c15 = X.c[i - 15], t = X.reg[i].time;
+  const f = {};
+  f.z = Math.log(P / T) / (sig * Math.sqrt(left));
+  f.vwap = clamp(X.vw[i] ? Math.log(P / X.vw[i]) / (sig * Math.sqrt(15)) : 0, -5, 5) * tl;
+  f.ema = clamp(Math.log(X.ema9[i] / X.ema21[i]) / (sig * Math.sqrt(5)), -5, 5) * tl;
+  f.rsi = (X.rsi[i] - 50) / 50 * tl;
+  f.macd = clamp(X.macd[i] / (sig * P), -5, 5) * tl;
+  const bw = X.bb.up[i] - X.bb.lo[i]; f.bb = (bw > 0 ? clamp((P - X.bb.lo[i]) / bw - 0.5, -1.5, 1.5) : 0) * tl;
+  f.mom = clamp(Math.log(P / c15) / (sig * Math.sqrt(15)), -5, 5) * tl;
+  f.trend = clamp(Math.log(P / X.sma50[i]) / (sig * Math.sqrt(50)), -5, 5) * tl;
+  f.day = X.prevClose[i] ? clamp(Math.log(P / X.prevClose[i]) / (sig * Math.sqrt(390)), -5, 5) * tl : 0;
+  const q1 = ctxAt('QQQ', t), q0 = ctxAt('QQQ', t - 900);
+  f.qqq = q1 && q0 ? clamp((Math.log(q1 / q0) - Math.log(P / c15)) / (sig * Math.sqrt(15)), -5, 5) * tl : 0;
+  const v1 = ctxAt('^VIX', t), v0 = ctxAt('^VIX', t - 900);
+  f.vix = v1 && v0 ? clamp(Math.log(v1 / v0) / 0.01, -5, 5) * tl : 0;
+  f.z3 = f.z ** 3 / 10; f.zm = f.z * m / 15;   // lets the price signal bend for big moves and grow with time
+  f.pw = first != null && first >= 15 ? clamp(Math.log(X.reg[first - 1].close / X.reg[first - 15].open) / (sig * Math.sqrt(15)), -5, 5) * tl : 0;
+  return FEATS.map(k => f[k]);
+}
+function windowsOf(X) { // complete 15-min windows: {o, first, T, result, closePx, day}
+  const out = [];
+  for (let i = 0; i < X.reg.length; i++) {
+    const w = windowOf(X.reg[i].time); if (!w || X.reg[i].time !== w.o) continue;
+    const j = X.idx.get(w.o + 840); if (j == null || j - i !== 14) continue;
+    out.push({ o: w.o, first: i, T: X.reg[i].open, closePx: X.c[j], result: X.c[j] >= X.reg[i].open ? 'UP' : 'DOWN', day: X.day[i] });
+  }
+  return out;
+}
+function samples(X, wins) {
+  const rows = [];
+  for (const w of wins) for (let m = 1; m <= 14; m++) {
+    const i = w.first + m - 1, f = features(X, i, w.T, m, X.c[i], w.first); if (!f) continue;
+    rows.push({ f, y: w.result === 'UP' ? 1 : 0, m, w });
+  }
+  return rows;
+}
+function fitLR(rows, cols, iters = 400) { // logistic regression, standardized features, light L2
+  const n = rows.length, d = cols.length, mu = new Array(d).fill(0), sd = new Array(d).fill(0);
+  for (const r of rows) cols.forEach((c, k) => mu[k] += r.f[c] / n);
+  for (const r of rows) cols.forEach((c, k) => sd[k] += (r.f[c] - mu[k]) ** 2 / n);
+  for (let k = 0; k < d; k++) sd[k] = Math.sqrt(sd[k]) || 1;
+  const Z = rows.map(r => cols.map((c, k) => (r.f[c] - mu[k]) / sd[k])), w = new Array(d + 1).fill(0);
+  const lr = 0.5, l2 = 2e-3;
+  for (let it = 0; it < iters; it++) {
+    const g = new Array(d + 1).fill(0);
+    for (let i = 0; i < n; i++) { let s = w[0]; for (let k = 0; k < d; k++) s += w[k + 1] * Z[i][k]; const e = sigmoid(s) - rows[i].y; g[0] += e; for (let k = 0; k < d; k++) g[k + 1] += e * Z[i][k]; }
+    w[0] -= lr * g[0] / n; for (let k = 0; k < d; k++) w[k + 1] -= lr * (g[k + 1] / n + l2 * w[k + 1]);
+  }
+  return { cols, mu, sd, w, at: Date.now() };
+}
+function predict(M, f) { if (!M || !f) return null; let s = M.w[0]; M.cols.forEach((c, k) => s += M.w[k + 1] * (f[c] - M.mu[k]) / M.sd[k]); return sigmoid(s); }
+function contribs(M, f) { return M.cols.map((c, k) => ({ k: FEATS[c], v: M.w[k + 1] * (f[c] - M.mu[k]) / M.sd[k] })); }
+// LEAN drives the live odds: it beat every indicator mix on unseen days. IND (all indicators) is kept for comparison.
+const LEAN = ['z', 'z3', 'zm', 'pw'].map(k => FEATS.indexOf(k)), IND = FEATS.slice(0, 11).map((_, i) => i);
+
+// Walk-forward test: for each recent day, train only on the days before it, then score that day.
+const THRS = [0.8, 0.82, 0.85, 0.88, 0.9, 0.93];
+const MIN_ACC = 0.85;   // auto mode keeps a margin above the 80% target
+function confSim(folds, thr, by) { // first minute (<= by) each window's odds reach thr, like the live call
+  let n = 0, ok = 0, mins = 0, pts = 0, W = 0;
+  for (const f of folds) { const done = new Set(), seen = new Set();
+    for (const r of f.te) { seen.add(r.w.o); if (r.m > by || done.has(r.w.o)) continue;
+      const p = f.pF.get(r); if (Math.max(p, 1 - p) < thr) continue;
+      done.add(r.w.o); n++; ok += (p >= 0.5) === (r.y === 1); mins += r.m; pts += (r.w.closePx - r.P) * (p >= 0.5 ? 1 : -1); }
+    W += seen.size; }
+  return { thr, n, W, acc: n ? ok / n : null, min: n ? mins / n : null, pts };
+}
+function earlyStats(te, mp) { // early call: CFG.openAt minutes in, only when odds >= CFG.openMin
+  const a = te.filter(r => r.m === CFG.openAt), c = a.filter(r => Math.max(mp.get(r), 1 - mp.get(r)) >= CFG.openMin);
+  return { W: a.length, n: c.length, acc: c.length ? c.filter(r => (mp.get(r) >= 0.5) === (r.y === 1)).length / c.length : null };
+}
+function pickThr(R) { // lowest bar that stayed >= 83% right on unseen days with enough calls
+  const good = R.thrTable.find(t => t.n >= 25 && t.acc >= MIN_ACC);
+  return good ? good.thr : 0.93;
+}
+async function train(prog) {
+  prog('Computing indicators on every minute…', 0.65); await sleep(20);
+  rebuildCtxIdx();
+  const X = buildSeries(S.bars), wins = windowsOf(X), rows = samples(X, wins);
+  if (rows.length < 500) throw new Error('not enough history (' + rows.length + ' rows)');
+  for (const r of rows) r.P = X.c[r.w.first + r.m - 1];
+  const days = [...new Set(wins.map(w => w.day))].sort((a, b) => a - b), testDays = days.slice(-Math.min(12, days.length - 5));
+  const folds = [];
+  for (let k = 0; k < testDays.length; k++) {
+    const d = testDays[k], tr = rows.filter(r => r.w.day < d), te = rows.filter(r => r.w.day === d);
+    prog(`Walk-forward test: day ${k + 1} of ${testDays.length} (trained only on earlier days)…`, 0.65 + 0.27 * k / testDays.length); await sleep(0);
+    const M = fitLR(tr, LEAN, 300), B = fitLR(tr, IND, 250), pF = new Map(), pB = new Map();
+    for (const r of te) { pF.set(r, predict(M, r.f)); pB.set(r, predict(B, r.f)); }
+    folds.push({ te, pF, pB });
+  }
+  const te = folds.flatMap(f => f.te), pF = r => folds.find(f => f.pF.has(r)).pF.get(r);
+  const pAll = new Map(), bAll = new Map(); folds.forEach(f => { f.pF.forEach((v, k) => pAll.set(k, v)); f.pB.forEach((v, k) => bAll.set(k, v)); });
+  const acc1 = mp => { const a = te.filter(r => r.m === 1); return a.filter(r => (mp.get(r) >= 0.5) === (r.y === 1)).length / a.length; };
+  const ll = mp => te.reduce((s, r) => { const p = clamp(mp.get(r), 1e-6, 1 - 1e-6); return s - (r.y ? Math.log(p) : Math.log(1 - p)); }, 0) / te.length;
+  // each indicator alone: does its direction 1 min into a window match how the window closed?
+  const at1 = rows.filter(r => r.m === 1), alone = FEATS.map((k, c) => {
+    const v = at1.filter(r => Math.abs(r.f[c]) > 1e-9); const ok = v.filter(r => (r.f[c] > 0) === (r.y === 1)).length;
+    const hit = v.length ? (k === 'vix' ? 1 - ok / v.length : ok / v.length) : null; // VIX rising is bearish
+    return { k, n: v.length, hit };
+  });
+  prog('Fitting final model on all days…', 0.94); await sleep(20);
+  if (S.model) S.prevModel = S.model;
+  S.model = fitLR(rows, LEAN); S.base = fitLR(rows, IND);
+  localStorage.setItem('spy15_model', JSON.stringify(S.model));
+  S.folds = folds;
+  S.report = { alone, nWins: wins.length, nDays: days.length, testDays: testDays.length, upRate: wins.filter(w => w.result === 'UP').length / wins.length,
+    acc1F: acc1(pAll), acc1B: acc1(bAll), llF: ll(pAll), llB: ll(bAll), early: earlyStats(te, pAll), earlyB: earlyStats(te, bAll) };
+  S.X = X; S.wins = wins;
+  retune();
+}
+function retune() { // re-score the confident-call rule for the current "first N minutes" setting
+  const R = S.report; if (!R || !S.folds) return;
+  R.thrTable = THRS.map(t => confSim(S.folds, t, CFG.confBy));
+  if (CFG.confAuto) CFG.confThr = pickThr(R);
+  R.cur = R.thrTable.find(t => t.thr === CFG.confThr) || confSim(S.folds, CFG.confThr, CFG.confBy);
+  renderReport(); renderConf();
+}
+
+/* ============================ chart ============================ */
+const chartOpts = {
+  layout: { background: { color: '#11151f' }, textColor: '#8b95a7', fontSize: 11 },
+  grid: { vertLines: { color: '#171d2a' }, horzLines: { color: '#171d2a' } },
+  rightPriceScale: { borderColor: '#232a3a', minimumWidth: 70 },
+  timeScale: { borderColor: '#232a3a', timeVisible: true, secondsVisible: false, rightOffset: 6 },
+  crosshair: { mode: 0 }, autoSize: true,
+};
+const chart = LightweightCharts.createChart($('chart'), chartOpts);
+const cs = chart.addCandlestickSeries({ upColor: '#16c784', downColor: '#ea3943', borderVisible: false, wickUpColor: '#16c784', wickDownColor: '#ea3943' });
+const vs = chart.addHistogramSeries({ priceScaleId: 'vol', priceFormat: { type: 'volume' }, lastValueVisible: false, priceLineVisible: false });
+chart.priceScale('vol').applyOptions({ scaleMargins: { top: 0.85, bottom: 0 } });
+const L = (color, w = 1, style = 0) => chart.addLineSeries({ color, lineWidth: w, lineStyle: style, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false });
+const ov = { ema9: L('#4f8cff'), ema21: L('#a78bfa'), sma50: L('#f0b90b'), sma200: L('#ff7a45'), vwap: L('#e8ecf3', 2),
+  vu1: L('rgba(232,236,243,.35)', 1, 2), vl1: L('rgba(232,236,243,.35)', 1, 2), vu2: L('rgba(232,236,243,.22)', 1, 2), vl2: L('rgba(232,236,243,.22)', 1, 2),
+  bbu: L('rgba(120,140,170,.7)', 1, 1), bbm: L('rgba(120,140,170,.4)', 1, 1), bbl: L('rgba(120,140,170,.7)', 1, 1),
+  tlH: chart.addLineSeries({ color: '#ea3943', lineWidth: 2, lineStyle: 0, lastValueVisible: true, priceLineVisible: false, crosshairMarkerVisible: false, title: 'trend ↘' }),
+  tlL: chart.addLineSeries({ color: '#16c784', lineWidth: 2, lineStyle: 0, lastValueVisible: true, priceLineVisible: false, crosshairMarkerVisible: false, title: 'trend ↗' }) };
+const sub = o => LightweightCharts.createChart(o, { ...chartOpts, timeScale: { ...chartOpts.timeScale, visible: false } });
+const rc = sub($('rsichart')), rsiS = rc.addLineSeries({ color: '#a78bfa', lineWidth: 1, priceLineVisible: false });
+rsiS.createPriceLine({ price: 70, color: '#ea394388', lineWidth: 1, lineStyle: 2, axisLabelVisible: true });
+rsiS.createPriceLine({ price: 30, color: '#16c78488', lineWidth: 1, lineStyle: 2, axisLabelVisible: true });
+const mc = sub($('macdchart')), mH = mc.addHistogramSeries({ priceLineVisible: false, lastValueVisible: false }),
+  mM = mc.addLineSeries({ color: '#4f8cff', lineWidth: 1, priceLineVisible: false, lastValueVisible: false }), mS = mc.addLineSeries({ color: '#f0b90b', lineWidth: 1, priceLineVisible: false, lastValueVisible: false });
+let syncing = false;
+for (const [a, others] of [[chart, [rc, mc]], [rc, [chart, mc]], [mc, [chart, rc]]])
+  a.timeScale().subscribeVisibleLogicalRangeChange(r => { if (syncing || !r) return; syncing = true; others.forEach(o => o.timeScale().setVisibleLogicalRange(r)); syncing = false; });
+
+const PCT_FMT = { type: 'custom', minMove: 1, formatter: v => Math.round(v) + '%' };
+const mmc = LightweightCharts.createChart($('mmchart'), { ...chartOpts, timeScale: { ...chartOpts.timeScale, secondsVisible: true, rightOffset: 2 } });
+const range100 = () => ({ priceRange: { minValue: 0, maxValue: 100 } });
+const mmBase = mmc.addLineSeries({ color: '#4f8cff', lineWidth: 2, priceFormat: PCT_FMT, autoscaleInfoProvider: range100 });
+const mmFull = mmc.addLineSeries({ color: '#a78bfa', lineWidth: 2, priceFormat: PCT_FMT, autoscaleInfoProvider: range100 });
+mmBase.createPriceLine({ price: 50, color: '#3a4256', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+
+function aggregate(bars, tf) {
+  if (tf === 60) return bars;
+  const out = []; let cur = null;
+  for (const k of bars) { const b = Math.floor(k.time / tf) * tf;
+    if (!cur || cur.time !== b) { cur = { ...k, time: b }; out.push(cur); }
+    else { cur.high = Math.max(cur.high, k.high); cur.low = Math.min(cur.low, k.low); cur.close = k.close; cur.volume += k.volume; } }
+  return out;
+}
+function pivots(bars, k) { const hi = [], lo = [];
+  for (let i = k; i < bars.length - k; i++) { let h = true, l = true;
+    for (let j = i - k; j <= i + k; j++) { if (j === i) continue; if (bars[j].high >= bars[i].high) h = false; if (bars[j].low <= bars[i].low) l = false; }
+    if (h) hi.push({ i, t: bars[i].time, p: bars[i].high }); if (l) lo.push({ i, t: bars[i].time, p: bars[i].low }); }
+  return { hi, lo }; }
+
+let priceLines = [], dispKey = '', disp = null;
+function drawingLevels() { // prior day, premarket, opening range, support/resistance
+  const reg = S.bars.filter(b => isReg(b.time)); if (!reg.length) return [];
+  const lastDay = etDay(S.bars[S.bars.length - 1].time), days = [...new Set(reg.map(b => etDay(b.time)))];
+  const today = reg.filter(b => etDay(b.time) === lastDay), prevD = days.filter(d => d < lastDay).pop() ?? (today.length ? null : days[days.length - 2]);
+  const lv = [];
+  const pd = reg.filter(b => etDay(b.time) === prevD);
+  if (pd.length) { lv.push({ p: Math.max(...pd.map(b => b.high)), name: 'Prior day high', short: 'PDH', color: '#8fb3ff' });
+    lv.push({ p: Math.min(...pd.map(b => b.low)), name: 'Prior day low', short: 'PDL', color: '#8fb3ff' });
+    lv.push({ p: pd[pd.length - 1].close, name: 'Prior close', short: 'PDC', color: '#566074' }); }
+  const pre = S.bars.filter(b => etDay(b.time) === lastDay && etMin(b.time) >= 240 && etMin(b.time) < 570);
+  if (pre.length > 10) { lv.push({ p: Math.max(...pre.map(b => b.high)), name: 'Premarket high', short: 'PMH', color: '#c4b5fd' });
+    lv.push({ p: Math.min(...pre.map(b => b.low)), name: 'Premarket low', short: 'PML', color: '#c4b5fd' }); }
+  const or = today.filter(b => etMin(b.time) < 585);
+  if (or.length >= 15) { lv.push({ p: Math.max(...or.map(b => b.high)), name: 'Opening range high (15m)', short: 'ORH', color: '#f0b90b' });
+    lv.push({ p: Math.min(...or.map(b => b.low)), name: 'Opening range low (15m)', short: 'ORL', color: '#f0b90b' }); }
+  // support / resistance from 5-min swing points over the last 5 sessions
+  const last5 = new Set(days.slice(-5)), b5 = aggregate(reg.filter(b => last5.has(etDay(b.time))), 300), pv = pivots(b5, 3), px = S.bars[S.bars.length - 1].close;
+  const pts = [...pv.hi, ...pv.lo].map(x => x.p).sort((a, b) => a - b), cl = [];
+  for (const p of pts) { const c = cl[cl.length - 1]; if (c && (p - c.lo) / p < 0.0012) { c.n++; c.sum += p; c.hi = p; } else cl.push({ lo: p, hi: p, n: 1, sum: p }); }
+  const sr = cl.filter(c => c.n >= 2).map(c => ({ p: c.sum / c.n, n: c.n }));
+  sr.filter(c => c.p > px).sort((a, b) => a.p - b.p).slice(0, 3).forEach(c => lv.push({ p: c.p, name: `Resistance · ${c.n} touches`, short: `R${c.n}×`, color: '#ea3943', sr: true }));
+  sr.filter(c => c.p <= px).sort((a, b) => b.p - a.p).slice(0, 3).forEach(c => lv.push({ p: c.p, name: `Support · ${c.n} touches`, short: `S${c.n}×`, color: '#16c784', sr: true }));
+  return lv;
+}
+function computeDisplay() {
+  const src = CFG.ov.ext ? S.bars : S.bars.filter(b => isReg(b.time));
+  const all = aggregate(src, S.tf), c = all.map(b => b.close);
+  const N = S.tf === 60 ? 1500 : S.tf === 300 ? 1200 : 1000, st = Math.max(0, all.length - N), bars = all.slice(st);
+  const e9 = ema(c, 9), e21 = ema(c, 21), s50 = sma(c, 50), s200 = sma(c, 200), r = rsi(c), md = macd(c), bb = boll(c), vw = vwapOf(all);
+  return { bars, st, e9, e21, s50, s200, r, md, bb, vw, all };
+}
+const pt = (t, v) => v == null || !isFinite(v) ? { time: loc(t) } : { time: loc(t), value: v };
+function seriesData(D) {
+  const B = D.bars, at = (arr, on = true) => on ? B.map((b, j) => pt(b.time, arr[D.st + j])) : [];
+  const o = CFG.ov, vb = k => D.vw.v.map((v, i) => v == null ? null : v + k * D.vw.s1[i]);
+  return {
+    cs: B.map(b => { const o = { time: loc(b.time), open: b.open, high: b.high, low: b.low, close: b.close };
+      if (!isReg(b.time)) { o.color = b.close >= b.open ? '#16c78466' : '#ea394366'; o.wickColor = '#55607466'; } return o; }),
+    vs: B.map(b => ({ time: loc(b.time), value: b.volume, color: b.close >= b.open ? 'rgba(22,199,132,.3)' : 'rgba(234,57,67,.3)' })),
+    ema9: at(D.e9, o.ema9), ema21: at(D.e21, o.ema21), sma50: at(D.s50, o.sma50), sma200: at(D.s200, o.sma200), vwap: at(D.vw.v, o.vwap),
+    vu1: at(vb(1), o.bands), vl1: at(vb(-1), o.bands), vu2: at(vb(2), o.bands), vl2: at(vb(-2), o.bands),
+    bbu: at(D.bb.up, o.bb), bbm: at(D.bb.mid, o.bb), bbl: at(D.bb.lo, o.bb),
+    rsi: at(D.r), mh: B.map((b, j) => { const v = D.md.h[D.st + j]; return v == null ? { time: loc(b.time) } : { time: loc(b.time), value: v, color: v >= 0 ? 'rgba(22,199,132,.6)' : 'rgba(234,57,67,.6)' }; }),
+    mm: at(D.md.m), ms: at(D.md.sig),
+  };
+}
+function trendLines(D) {
+  const B = D.bars.slice(-240); if (!CFG.ov.trend || B.length < 30) return { h: [], l: [] };
+  const k = S.tf === 60 ? 8 : 5, pv = pivots(B, k), last = B[B.length - 1];
+  const line = (a, b) => { if (!a || !b || b.t === a.t) return []; const slope = (b.p - a.p) / (b.i - a.i);
+    return [{ time: loc(a.t), value: a.p }, { time: loc(last.time), value: a.p + slope * (B.length - 1 - a.i) }]; };
+  return { h: line(pv.hi[pv.hi.length - 2], pv.hi[pv.hi.length - 1]), l: line(pv.lo[pv.lo.length - 2], pv.lo[pv.lo.length - 1]) };
+}
+let targetLine = null, targetT = null;
+function redrawChart(full) {
+  if (!S.bars.length) return;
+  const D = disp = computeDisplay(), sd = seriesData(D), key = S.tf + '|' + D.bars.length + '|' + D.bars[0].time + '|' + JSON.stringify(CFG.ov);
+  const pairs = [[cs, sd.cs], [vs, sd.vs], [ov.ema9, sd.ema9], [ov.ema21, sd.ema21], [ov.sma50, sd.sma50], [ov.sma200, sd.sma200], [ov.vwap, sd.vwap],
+    [ov.vu1, sd.vu1], [ov.vl1, sd.vl1], [ov.vu2, sd.vu2], [ov.vl2, sd.vl2], [ov.bbu, sd.bbu], [ov.bbm, sd.bbm], [ov.bbl, sd.bbl], [rsiS, sd.rsi], [mH, sd.mh], [mM, sd.mm], [mS, sd.ms]];
+  if (full || key !== dispKey) { pairs.forEach(([s, d]) => s.setData(d)); dispKey = key; drawLevels(); }
+  else pairs.forEach(([s, d]) => { if (d.length) s.update(d[d.length - 1]); });
+  const tl = trendLines(D); ov.tlH.setData(tl.h); ov.tlL.setData(tl.l);
+  const n = D.r.length - 1; $('rsiTxt').textContent = fmt(D.r[n], 1); $('macdTxt').textContent = D.md.h[n] != null ? sgn(D.md.h[n], 3) : '';
+}
+function drawLevels() {
+  priceLines.forEach(l => cs.removePriceLine(l)); priceLines = [];
+  S.levels = drawingLevels();
+  if (CFG.ov.levels) for (const l of S.levels) priceLines.push(cs.createPriceLine({ price: l.p, color: l.color, lineWidth: 1, lineStyle: l.sr ? 1 : 2, axisLabelVisible: true, title: l.short }));
+  renderLevels();
+}
+document.querySelectorAll('[data-tf]').forEach(b => b.onclick = () => {
+  document.querySelectorAll('[data-tf]').forEach(x => x.classList.remove('on')); b.classList.add('on');
+  S.tf = +b.dataset.tf; redrawChart(true); chart.timeScale().scrollToRealTime();
+});
+const TOOLS = [['ema9', 'EMA 9'], ['ema21', 'EMA 21'], ['sma50', 'SMA 50'], ['sma200', 'SMA 200'], ['vwap', 'VWAP'], ['bands', 'VWAP bands'], ['bb', 'Bollinger'], ['levels', 'Levels'], ['trend', 'Trend lines'], ['ext', 'Ext hours']];
+$('tools').innerHTML = TOOLS.map(([k, n]) => `<button data-ov="${k}" class="${CFG.ov[k] ? 'on' : ''}">${n}</button>`).join('');
+document.querySelectorAll('[data-ov]').forEach(b => b.onclick = () => { const k = b.dataset.ov; CFG.ov[k] = !CFG.ov[k]; b.classList.toggle('on', CFG.ov[k]); saveCfg(); redrawChart(true); });
+
+/* ============================ live signal ============================ */
+function liveSignal() {
+  const t = nowS(), st = marketState(t), last = S.bars[S.bars.length - 1];
+  const sg = { st, t, price: last ? last.close : S.meta.regularMarketPrice };
+  const w = windowOf(t); sg.w = w;
+  if (!w || !S.model || !last) return sg;
+  const X = buildSeries(S.bars), first = X.idx.get(w.o); if (first == null) return sg;
+  const i = X.reg.length - 1, T = X.reg[first].open, m = clamp((t - w.o) / 60, 0.5, 14.9), P = X.c[i];
+  sg.T = T; sg.P = P; sg.m = m; sg.first = first; sg.sig = X.sig[i]; sg.X = X; sg.i = i;
+  const f = features(X, i, T, m, P, first); if (!f) return sg;
+  sg.f = f; sg.p = predict(S.model, f); sg.pb = predict(S.base, f);
+  const cb = {}; for (const c of contribs(S.model, f)) { const k = c.k === 'z3' || c.k === 'zm' ? 'z' : c.k; cb[k] = (cb[k] || 0) + c.v; }
+  sg.contrib = Object.entries(cb).map(([k, v]) => ({ k, v }));
+  sg.em = X.sig[i] * P * Math.sqrt(15 - m);
+  // backfill this window's earlier minutes into the probability chart
+  if (S.mmWin !== w.o) { S.mmWin = w.o; S.mm = [];
+    for (let k = 1; k < Math.floor(m); k++) { const j = first + k - 1, ff = features(X, j, T, k, X.c[j], first); if (ff) S.mm.push({ t: w.o + k * 60, p: predict(S.model, ff), pb: predict(S.base, ff) }); } }
+  return sg;
+}
+function reasonText(k, sg) {
+  const X = sg.X, i = sg.i, P = sg.P, up = v => v >= 0;
+  switch (k) {
+    case 'z': return `SPY is ${usd(Math.abs(P - sg.T))} ${up(P - sg.T) ? 'above' : 'below'} the window open`;
+    case 'vwap': return X.vw[i] ? `${P >= X.vw[i] ? 'Above' : 'Below'} VWAP (${fmt(X.vw[i])})` : 'VWAP';
+    case 'ema': return `EMA 9 ${X.ema9[i] >= X.ema21[i] ? 'above' : 'below'} EMA 21 (short-term trend ${X.ema9[i] >= X.ema21[i] ? 'up' : 'down'})`;
+    case 'rsi': return `RSI ${fmt(X.rsi[i], 0)}${X.rsi[i] > 70 ? ' (overbought)' : X.rsi[i] < 30 ? ' (oversold)' : ''}`;
+    case 'macd': return `MACD histogram ${X.macd[i] >= 0 ? 'positive' : 'negative'}`;
+    case 'bb': return `${P > X.bb.mid[i] ? 'Upper' : 'Lower'} half of the Bollinger bands`;
+    case 'mom': return `${P >= X.c[i - 15] ? 'Up' : 'Down'} ${usd(Math.abs(P - X.c[i - 15]))} over the last 15 min`;
+    case 'trend': return `${P >= X.sma50[i] ? 'Above' : 'Below'} the 50-min SMA`;
+    case 'day': return X.prevClose[i] ? `${P >= X.prevClose[i] ? 'Up' : 'Down'} ${pct(Math.abs(P / X.prevClose[i] - 1), 2)} on the day` : 'Day change';
+    case 'qqq': return `Nasdaq (QQQ) ${sg.f[9] >= 0 ? 'leading' : 'lagging'} SPY over 15 min`;
+    case 'pw': { const a = X.reg[sg.first - 15], b = X.reg[sg.first - 1]; return a && b ? `Previous 15 min: ${b.close >= a.open ? 'up' : 'down'} ${usd(Math.abs(b.close - a.open))}` : 'Previous 15 min'; }
+    case 'vix': return `VIX ${sg.f[10] >= 0 ? 'rising (fear up)' : 'falling (fear down)'}`;
+  }
+}
+function renderSignal() {
+  const sg = S.sig = liveSignal(), card = $('sigCard'); card.className = 'card';
+  if (sg.st !== 'open' || !sg.w) {
+    const no = nextOpen(sg.t);
+    $('sigAction').textContent = sg.st === 'pre' ? 'PRE-MARKET' : sg.st === 'post' ? 'AFTER HOURS' : 'MARKET CLOSED';
+    $('sigSub').textContent = `First 15-min window opens ${hhmm(no)} ET · in ${fmtLeft(no - sg.t)}`;
+    card.classList.add('sig-closed');
+    ['sigWin', 'sigEm', 'sigWin2'].forEach(id => $(id).textContent = '—');
+    $('sigReasons').innerHTML = '<li class="muted">Calls run 9:30am–4:00pm ET on trading days. Until then, check the market read for how today is shaping up.</li>';
+    return;
+  }
+  $('sigWin2').textContent = `${hhmm(sg.w.o)}–${hhmm(sg.w.c)}`;
+  if (sg.p == null) { $('sigAction').textContent = S.model ? 'WARMING UP' : 'TRAINING'; $('sigSub').textContent = 'Needs ~20 minutes of today\'s bars for the indicators.'; card.classList.add('sig-wait'); return; }
+  const p = sg.p, conf = Math.max(p, 1 - p), side = p >= 0.5 ? 'UP' : 'DOWN';
+  $('sigWin').innerHTML = `<span class="${p >= 0.5 ? 'up' : 'down'}">${pct(p)}</span>`;
+  $('sigEm').textContent = '±' + usd(sg.em);
+  if (conf >= CFG.confThr) { $('sigAction').innerHTML = `${side === 'UP' ? '▲' : '▼'} ${side}`; card.classList.add(side === 'UP' ? 'sig-up' : 'sig-down');
+    $('sigSub').textContent = `Strong lean: ${pct(conf)} odds SPY ends this window ${side === 'UP' ? 'above' : 'below'} ${usd(sg.T)}`; }
+  else if (conf >= 0.6) { $('sigAction').innerHTML = `<span class="${side === 'UP' ? 'up' : 'down'}">LEAN ${side}</span>`; card.classList.add('sig-wait');
+    $('sigSub').textContent = `${pct(conf)} odds, not strong enough for a confident call (${pct(CFG.confThr)}).`; }
+  else { $('sigAction').textContent = 'COIN FLIP'; card.classList.add('sig-wait'); $('sigSub').textContent = `${pct(conf)} ${side}. No real edge right now: wait.`; }
+  $('sigReasons').innerHTML = sg.contrib.filter(c => Math.abs(c.v) > 0.03).sort((a, b) => Math.abs(b.v) - Math.abs(a.v)).slice(0, 6)
+    .map(c => `<li><span class="${c.v >= 0 ? 'up' : 'down'}">${c.v >= 0 ? '▲' : '▼'}</span> ${reasonText(c.k, sg)}</li>`).join('') + (S.read1 ? (() => {
+      const r = Object.values(S.read1).map(x => x.r), b = r.filter(x => x === 'bull').length, d = r.filter(x => x === 'bear').length;
+      return `<li class="muted">Indicators on 1m: ${b} bullish · ${d} bearish (context only: they tested as noise for 15-min calls)</li>`; })() : '');
+  $('sigAge').textContent = `${fmt(sg.m, 1)} min in`;
+  lockCall(sg); lockConf(sg);
+}
+function renderTop() {
+  const sg = S.sig || {}, last = S.bars[S.bars.length - 1]; if (!last) return;
+  const pc = S.meta.previousClose || S.meta.chartPreviousClose, px = last.close;
+  $('price').textContent = usd(px);
+  $('priceSub').innerHTML = pc ? `<span class="${px >= pc ? 'up' : 'down'}">${sgn(px - pc)} (${sgn((px / pc - 1) * 100)}%)</span> vs prior close` : '—';
+  if (sg.T != null) {
+    const d = sg.P - sg.T; $('strike').textContent = usd(sg.T); $('strikeSub').textContent = `${hhmm(sg.w.o)} ET open`;
+    $('dist').innerHTML = `<span class="${d >= 0 ? 'up' : 'down'}">${sgn(d)}</span>`;
+    $('distSub').textContent = sg.sig ? `${fmt(Math.abs(d) / (sg.sig * sg.P * Math.sqrt(15 - sg.m)), 1)}σ of the move left` : '—';
+    const left = sg.w.c - sg.t; $('tleft').textContent = fmtLeft(left); $('tbar').style.width = (100 - left / 9) + '%';
+    $('nowSide').innerHTML = d >= 0 ? '<span class="up">▲ UP</span>' : '<span class="down">▼ DOWN</span>';
+    $('nowSub').textContent = 'if the window ended now';
+  } else {
+    $('strike').textContent = '—'; $('strikeSub').textContent = 'no window running'; $('dist').textContent = '—'; $('distSub').textContent = '—';
+    const no = nextOpen(nowS()); $('tleft').textContent = fmtLeft(no - nowS()); $('tbar').style.width = '0%';
+    $('nowSide').textContent = '—'; $('nowSub').textContent = 'until the open';
+  }
+  const p = sg.p, pb = sg.pb;
+  const setP = (id, v) => { $(id).textContent = pct(v); $(id + 'I').style.left = v == null ? '50%' : `calc(${v * 100}% - 1px)`; };
+  setP('pFinal', p); setP('pBase', pb);
+  $('pGap').textContent = p != null ? (Math.abs(p - pb) < 0.03 ? 'The indicator model agrees.' :
+    `The indicator model says ${Math.round(Math.abs(p - pb) * 100)} points more ${pb > p ? 'UP' : 'DOWN'}. It tested worse on unseen days, so the best model's odds are used.`) : 'Live during market hours.';
+  if (sg.p != null && S.mmWin === sg.w.o) {
+    const lastPt = S.mm[S.mm.length - 1]; if (!lastPt || sg.t - lastPt.t >= 2) S.mm.push({ t: Math.floor(sg.t), p: sg.p, pb: sg.pb });
+    mmFull.setData(S.mm.map(x => ({ time: loc(x.t), value: x.p * 100 }))); mmBase.setData(S.mm.map(x => ({ time: loc(x.t), value: x.pb * 100 })));
+    $('mmNote').textContent = `${hhmm(sg.w.o)}–${hhmm(sg.w.c)} ET`;
+  }
+  if ((sg.T ?? null) !== targetT) { if (targetLine) cs.removePriceLine(targetLine); targetLine = null; targetT = sg.T ?? null;
+    if (targetT != null) targetLine = cs.createPriceLine({ price: targetT, color: '#f0b90b', lineWidth: 2, lineStyle: 0, axisLabelVisible: true, title: 'window open' }); }
+}
+
+/* ============================ calls & records ============================ */
+function saveCalls() { if (S.calls.length > 3000) S.calls = S.calls.slice(-3000); localStorage.setItem('spy15_calls', JSON.stringify(S.calls)); }
+function saveConf() { if (S.conf.length > 3000) S.conf = S.conf.slice(-3000); localStorage.setItem('spy15_conf', JSON.stringify(S.conf)); }
+function lockCall(sg) { // early call: CFG.openAt min into the window; calls only when odds >= CFG.openMin, otherwise SKIP
+  if (sg.p == null || S.calls.some(c => c.o === sg.w.o) || sg.m < CFG.openAt) return;
+  const into = sg.t - sg.w.o, conf = Math.max(sg.p, 1 - sg.p);
+  S.calls.push({ o: sg.w.o, side: conf < CFG.openMin ? 'SKIP' : sg.p >= 0.5 ? 'UP' : 'DOWN', p: conf, entry: sg.P, T: sg.T, into, counted: into <= CFG.openAt * 60 + 60, result: null });
+  saveCalls(); renderCalls();
+}
+function lockConf(sg) {
+  if (sg.p == null || sg.w.c - sg.t < 60 || sg.t - sg.w.o > CFG.confBy * 60 || S.conf.some(c => c.o === sg.w.o)) return;
+  const conf = Math.max(sg.p, 1 - sg.p), side = sg.p >= 0.5 ? 'UP' : 'DOWN', h = S.hold;
+  if (conf < CFG.confThr) { S.hold = null; return; }
+  if (!h || h.o !== sg.w.o || h.side !== side) { S.hold = { o: sg.w.o, side, since: sg.t }; return; }
+  if (sg.t - h.since < 20) return;   // must hold the bar for 20s so a one-tick spike can't trigger it
+  S.conf.push({ o: sg.w.o, side, p: conf, entry: sg.P, T: sg.T, into: sg.t - sg.w.o, thr: CFG.confThr, result: null });
+  saveConf(); renderConf();
+  if (CFG.sound) chime(side === 'UP' ? [659, 880] : [880, 659]);
+}
+function settle() { // score finished windows from the actual 3:59-style last-minute close
+  const idx = new Map(S.bars.map(b => [b.time, b])); let ch = false;
+  for (const list of [S.calls, S.conf]) for (const c of list) {
+    if (c.result || nowS() < c.o + 905) continue;
+    const last = idx.get(c.o + 840), first = idx.get(c.o); if (!last) { if (nowS() > c.o + 3 * 86400) { c.result = 'VOID'; ch = true; } continue; }
+    const T = first ? first.open : c.T; c.result = last.close >= T ? 'UP' : 'DOWN'; c.closePx = last.close; ch = true;
+  }
+  if (ch) { saveCalls(); saveConf(); renderCalls(); renderConf(); }
+}
+function backfill() { // windows that ran while the page was closed: replay with the model you had BEFORE them
+  const since = +(localStorage.getItem('spy15_since') || 0) / 1000, M = S.prevModel;
+  if (!M || !S.X || !S.wins) return;
+  let a = 0;
+  for (const w of S.wins) {
+    if (w.o < since + 60 || w.o * 1000 < M.at) continue;
+    const X = S.X;
+    if (!S.calls.some(c => c.o === w.o && c.counted)) {
+      const j = w.first + CFG.openAt - 1, f = features(X, j, w.T, CFG.openAt, X.c[j], w.first); if (f) { const p = predict(M, f), conf = Math.max(p, 1 - p);
+        S.calls = S.calls.filter(c => c.o !== w.o);
+        S.calls.push({ o: w.o, side: conf < CFG.openMin ? 'SKIP' : p >= 0.5 ? 'UP' : 'DOWN', p: conf, entry: X.c[j], T: w.T, into: CFG.openAt * 60, counted: true, backfilled: true, result: w.result, closePx: w.closePx }); a++; }
+    }
+    if (!S.conf.some(c => c.o === w.o)) for (let m = 1; m <= CFG.confBy; m++) {
+      const j = w.first + m - 1, f = features(X, j, w.T, m, X.c[j], w.first); if (!f) continue; const p = predict(M, f);
+      if (Math.max(p, 1 - p) >= CFG.confThr) { S.conf.push({ o: w.o, side: p >= 0.5 ? 'UP' : 'DOWN', p: Math.max(p, 1 - p), entry: X.c[j], T: w.T, into: m * 60, thr: CFG.confThr, backfilled: true, result: w.result, closePx: w.closePx }); a++; break; }
+    }
+  }
+  if (a) { S.calls.sort((x, y) => x.o - y.o); S.conf.sort((x, y) => x.o - y.o); saveCalls(); saveConf(); }
+}
+const ptsOf = c => c.result && c.closePx != null ? (c.closePx - c.entry) * (c.side === 'UP' ? 1 : -1) : 0;
+function recHTML(list, elRec, elPct, elDots, extra) {
+  const done = list.filter(c => c.result && c.result !== 'VOID'), wins = done.filter(c => c.result === c.side).length, nb = done.filter(c => c.backfilled).length;
+  $(elRec).innerHTML = `<span class="up">${wins}</span>-<span class="down">${done.length - wins}</span>`;
+  const pts = done.reduce((a, c) => a + ptsOf(c), 0);
+  $(elPct).innerHTML = done.length ? `${pct(wins / done.length)} right · <span title="If you had bought (UP) or shorted (DOWN) 1 SPY share when the call locked and closed at the window's end">${sgn(pts)} $/share</span>${nb ? ` · ${nb} filled in while away` : ''}${extra || ''}` : 'No finished calls yet';
+  $(elDots).innerHTML = list.slice(-15).map(c => `<i class="${!c.result ? 'p' : c.result === c.side ? 'w' : 'l'}" style="${c.backfilled ? 'opacity:.45' : ''}" title="${hhmm(c.o)} ${c.side} ${pct(c.p)}${c.result ? ' → ' + c.result : ' (live)'}"></i>`).join('');
+}
+function renderCalls() {
+  const w = S.sig && S.sig.w, cur = w ? S.calls.find(c => c.o === w.o) : null;
+  $('callLbl').textContent = `Early call · ${CFG.openAt} min in · ${pct(CFG.openMin)}+ odds`;
+  if (cur && cur.side === 'SKIP') { $('callNow').innerHTML = `<span class="muted">Skip</span> <span class="num" style="font-size:16px;color:var(--muted)">${pct(cur.p)}</span>`;
+    $('callSub').textContent = `Odds were only ${pct(cur.p)} at ${CFG.openAt}:00 (needs ${pct(CFG.openMin)}). No call, not counted.`; }
+  else if (cur) { $('callNow').innerHTML = `<span class="${cur.side === 'UP' ? 'up' : 'down'}">${cur.side === 'UP' ? '▲ UP' : '▼ DOWN'}</span> <span class="num" style="font-size:16px;color:var(--muted)">${pct(cur.p)}</span>`;
+    $('callSub').textContent = cur.counted ? `Locked ${fmtLeft(cur.into)} in at ${usd(cur.entry)}. Counts toward the record.` : `Locked late (page opened mid-window), not counted.`; }
+  else { const sg = S.sig; $('callNow').innerHTML = sg && sg.p != null ? `<span class="muted" style="font-size:16px">Leaning ${sg.p >= 0.5 ? 'UP' : 'DOWN'} ${pct(Math.max(sg.p, 1 - sg.p))}</span>` : '—';
+    $('callSub').textContent = w && sg ? `Locks at ${CFG.openAt}:00 (in ${fmtLeft(w.o + CFG.openAt * 60 - sg.t)}) if odds are ${pct(CFG.openMin)}+` : 'Starts at 9:30am ET'; }
+  recHTML(S.calls.filter(c => c.counted && c.side !== 'SKIP'), 'callRec', 'callPct', 'callDots');
+}
+function renderConf() {
+  const w = S.sig && S.sig.w, cur = w ? S.conf.find(c => c.o === w.o) : null;
+  $('confLbl').textContent = `Confident call · ≥ ${pct(CFG.confThr)} · first ${CFG.confBy} min`;
+  if (cur) { $('confNow').innerHTML = `<span class="${cur.side === 'UP' ? 'up' : 'down'}">${cur.side === 'UP' ? '▲ UP' : '▼ DOWN'}</span> <span class="num" style="font-size:16px;color:var(--muted)">${pct(cur.p)}</span>`;
+    $('confSub').textContent = `Locked ${fmtLeft(cur.into)} in at ${usd(cur.entry)}${cur.result ? (cur.result === cur.side ? ' · ✓ right' : ' · ✗ wrong') : ''}`;
+    $('confBox').style.boxShadow = 'inset 0 0 0 1px ' + (cur.side === 'UP' ? 'var(--up)' : 'var(--down)'); }
+  else { const sg = S.sig, late = sg && sg.w && sg.st === 'open' && sg.t - sg.w.o > CFG.confBy * 60; $('confBox').style.boxShadow = 'none';
+    const h = S.hold && sg && sg.w && S.hold.o === sg.w.o ? S.hold : null;
+    $('confNow').innerHTML = late ? '<span class="muted">No call</span>' : h ? `<span class="amber">Checking ${h.side}…</span>` : '<span class="muted">Waiting…</span>';
+    $('confSub').textContent = late ? `Odds didn't reach ${pct(CFG.confThr)} in the first ${CFG.confBy} min. Skip this window.`
+      : h ? `Odds above ${pct(CFG.confThr)}: locks if they hold for ${Math.max(0, Math.ceil(20 - (sg.t - h.since)))}s more`
+      : sg && sg.p != null ? `Odds now ${pct(Math.max(sg.p, 1 - sg.p))} ${sg.p >= 0.5 ? 'UP' : 'DOWN'}. Calls at ${pct(CFG.confThr)} in the first ${CFG.confBy} min (${fmtLeft(sg.w.o + CFG.confBy * 60 - sg.t)} left).`
+      : `Calls at ${pct(CFG.confThr)} odds, only in the first ${CFG.confBy} min of a window`; }
+  recHTML(S.conf, 'confRec', 'confPct', 'confDots');
+}
+
+/* ============================ readings, levels, market read ============================ */
+const chip = (r, t) => `<span class="chip ${r}">${t || (r === 'bull' ? 'Bullish' : r === 'bear' ? 'Bearish' : 'Neutral')}</span>`;
+function readings(bars) {
+  const c = bars.map(b => b.close), n = c.length - 1; if (n < 30) return null;
+  const e9 = ema(c, 9), e21 = ema(c, 21), s50 = sma(c, 50), s200 = sma(c, 200), r = rsi(c), md = macd(c), bb = boll(c), vw = vwapOf(bars), P = c[n];
+  const vols = bars.slice(-31, -1).map(b => b.volume), av = vols.reduce((a, b) => a + b, 0) / Math.max(1, vols.length);
+  const crossAgo = (() => { for (let k = n; k > n - 60 && k > 0; k--) if ((e9[k] >= e21[k]) !== (e9[k - 1] >= e21[k - 1])) return n - k; return null; })();
+  const pb = bb.up[n] != null ? (P - bb.lo[n]) / (bb.up[n] - bb.lo[n]) : null;
+  return {
+    ema: { v: `${fmt(e9[n])} / ${fmt(e21[n])}`, r: e9[n] > e21[n] ? 'bull' : 'bear', note: crossAgo != null ? `crossed ${crossAgo} bars ago` : '' },
+    sma50: { v: fmt(s50[n]), r: s50[n] == null ? 'neu' : P > s50[n] ? 'bull' : 'bear' },
+    sma200: { v: fmt(s200[n]), r: s200[n] == null ? 'neu' : P > s200[n] ? 'bull' : 'bear' },
+    vwap: { v: vw.v[n] != null ? fmt(vw.v[n]) : 'session closed', r: vw.v[n] == null ? 'neu' : P > vw.v[n] ? 'bull' : 'bear' },
+    rsi: { v: fmt(r[n], 1), r: r[n] > 70 ? 'bear' : r[n] < 30 ? 'bull' : r[n] > 55 ? 'bull' : r[n] < 45 ? 'bear' : 'neu', note: r[n] > 70 ? 'overbought' : r[n] < 30 ? 'oversold' : '' },
+    macd: { v: md.h[n] != null ? sgn(md.h[n], 3) : '—', r: md.h[n] == null ? 'neu' : md.h[n] > 0 ? 'bull' : 'bear', note: md.h[n] != null && md.h[n - 1] != null ? (Math.abs(md.h[n]) > Math.abs(md.h[n - 1]) ? 'growing' : 'fading') : '' },
+    bb: { v: pb != null ? pct(pb) : '—', r: pb == null ? 'neu' : pb > 1 ? 'bear' : pb < 0 ? 'bull' : pb > 0.6 ? 'bull' : pb < 0.4 ? 'bear' : 'neu', note: pb > 1 ? 'above upper band' : pb < 0 ? 'below lower band' : '' },
+    vol: { v: av ? (bars[n].volume / av).toFixed(1) + '×' : '—', r: 'neu', note: 'vs last 30 bars' },
+  };
+}
+function renderReadings() {
+  const reg = S.bars.filter(b => isReg(b.time)).slice(-3000), a = S.read1 = readings(reg.slice(-600)), b = readings(aggregate(reg, 300).slice(-400)); if (!a || !b) return;
+  const rows = [['ema', 'EMA 9 / 21'], ['sma50', 'SMA 50'], ['sma200', 'SMA 200'], ['vwap', 'VWAP'], ['rsi', 'RSI 14'], ['macd', 'MACD hist'], ['bb', 'Bollinger %B'], ['vol', 'Volume']];
+  $('indTbl').innerHTML = `<tr><th>Indicator</th><th>1m</th><th></th><th>5m</th></tr>` + rows.map(([k, n]) =>
+    `<tr><td>${n}<div class="note">${a[k].note || ''}</div></td><td class="num">${a[k].v}</td><td>${k === 'vol' ? '' : chip(a[k].r)}</td><td>${k === 'vol' ? `<span class="num">${b[k].v}</span>` : chip(b[k].r)}</td></tr>`).join('');
+}
+function renderLevels() {
+  const px = S.bars.length ? S.bars[S.bars.length - 1].close : null, lv = (S.levels || []).slice().sort((a, b) => b.p - a.p);
+  const tl = disp ? trendLines(disp) : { h: [], l: [] };
+  $('lvlTbl').innerHTML = `<tr><th>Level</th><th>Price</th><th>From here</th></tr>` + lv.map(l =>
+    `<tr><td><span style="color:${l.color}">━</span> ${l.name}</td><td class="num">${fmt(l.p)}</td><td class="num ${l.p >= px ? 'down' : 'up'}">${sgn(l.p - px)}</td></tr>`).join('') +
+    (tl.h.length ? `<tr><td><span style="color:#ea3943">╱</span> Trend line (highs) now</td><td class="num">${fmt(tl.h[1].value)}</td><td class="muted small">${tl.h[1].value < tl.h[0].value ? 'falling' : 'rising'}</td></tr>` : '') +
+    (tl.l.length ? `<tr><td><span style="color:#16c784">╱</span> Trend line (lows) now</td><td class="num">${fmt(tl.l[1].value)}</td><td class="muted small">${tl.l[1].value < tl.l[0].value ? 'falling' : 'rising'}</td></tr>` : '');
+}
+function dayChg(sym) { const m = S.ctxMeta[sym], b = S.ctx[sym]; if (!m || !b.length) return null; const pc = m.previousClose || m.chartPreviousClose; return pc ? b[b.length - 1].close / pc - 1 : null; }
+function renderRead() {
+  if (!S.bars.length) return;
+  const rows = [], add = (name, val, r, w = 1) => rows.push({ name, val, r, w });
+  const reg = S.bars.filter(b => isReg(b.time)), P = S.bars[S.bars.length - 1].close;
+  const dc = S.daily.map(b => b.close), d50 = sma(dc, 50).pop(), d200 = sma(dc, 200).pop(), d20 = sma(dc, 20).pop();
+  if (d50 && d200) add('Big picture (daily)', `${P > d50 ? 'above' : 'below'} 50-day ${fmt(d50, 0)}, ${P > d200 ? 'above' : 'below'} 200-day ${fmt(d200, 0)}`, P > d50 && P > d200 ? 'bull' : P < d50 && P < d200 ? 'bear' : 'neu', 1.5);
+  if (d20) add('Last month (20-day)', `${P > d20 ? 'above' : 'below'} ${fmt(d20)}`, P > d20 ? 'bull' : 'bear');
+  const pc = S.meta.previousClose || S.meta.chartPreviousClose; if (pc) add('Today vs prior close', `${sgn((P / pc - 1) * 100)}%`, P / pc - 1 > 0.002 ? 'bull' : P / pc - 1 < -0.002 ? 'bear' : 'neu');
+  const r1 = readings(reg.slice(-600)); if (r1) add('Price vs VWAP', r1.vwap.v, r1.vwap.r, 1.5);
+  const b15 = aggregate(reg.slice(-3000), 900), r15 = readings(b15); if (r15) add('15-min trend (EMA 9/21)', r15.ema.v, r15.ema.r, 1.5);
+  const r5 = readings(aggregate(reg.slice(-3000), 300)); if (r5) { add('5-min momentum (MACD)', r5.macd.v + ' ' + (r5.macd.note || ''), r5.macd.r); add('5-min RSI', r5.rsi.v + (r5.rsi.note ? ' · ' + r5.rsi.note : ''), r5.rsi.r); }
+  const lv = S.levels || [], orh = lv.find(l => l.short === 'ORH'), orl = lv.find(l => l.short === 'ORL');
+  if (orh && orl) add('Opening range', P > orh.p ? 'broke above' : P < orl.p ? 'broke below' : 'inside', P > orh.p ? 'bull' : P < orl.p ? 'bear' : 'neu');
+  const vix = S.ctx['^VIX'], vx = vix.length ? vix[vix.length - 1].close : null, vc = dayChg('^VIX');
+  if (vx != null) add('Fear gauge (VIX)', `${fmt(vx)} ${vc != null ? '(' + sgn(vc * 100, 1) + '%)' : ''}${vx > 25 ? ' · high fear' : vx < 15 ? ' · calm' : ''}`, vc == null ? 'neu' : vc > 0.03 ? 'bear' : vc < -0.03 ? 'bull' : 'neu', 1.5);
+  const ch = (sym, label, inv, w = 1, thr = 0.002) => { const c = dayChg(sym); if (c == null) return; add(label, `${sgn(c * 100)}%`, (inv ? -c : c) > thr ? 'bull' : (inv ? -c : c) < -thr ? 'bear' : 'neu', w); };
+  ch('ES=F', 'S&P futures', false, 1); ch('QQQ', 'Tech · Nasdaq (QQQ)', false, 1); ch('IWM', 'Small caps (IWM)', false, 0.7);
+  ch('^TNX', '10-yr yield', true, 0.7, 0.01); ch('DX-Y.NYB', 'US dollar', true, 0.5, 0.003);
+  const score = rows.reduce((a, r) => a + (r.r === 'bull' ? r.w : r.r === 'bear' ? -r.w : 0), 0), tot = rows.reduce((a, r) => a + r.w, 0) || 1, s = score / tot;
+  $('biasTxt').innerHTML = s > 0.25 ? '<span class="up">Bullish</span>' : s < -0.25 ? '<span class="down">Bearish</span>' : s > 0.08 ? '<span class="up">Leaning bullish</span>' : s < -0.08 ? '<span class="down">Leaning bearish</span>' : '<span class="amber">Mixed</span>';
+  $('biasSub').textContent = `${rows.filter(r => r.r === 'bull').length} bullish · ${rows.filter(r => r.r === 'bear').length} bearish · ${rows.filter(r => r.r === 'neu').length} neutral`;
+  $('biasI').style.left = `calc(${(s + 1) * 50}% - 2px)`;
+  $('readTbl').innerHTML = rows.map(r => `<tr><td>${r.name}</td><td class="num small muted">${r.val}</td><td>${chip(r.r)}</td></tr>`).join('');
+  $('readNote').textContent = 'a read of conditions, not a forecast';
+}
+const EVENT = /\b(fed|fomc|powell|rate (cut|hike|decision)|cpi|inflation|jobs report|payrolls|nonfarm|pce|gdp|shutdown|tariff|recession|earnings)\b/i;
+function renderNews() {
+  const ev = S.news.filter(n => EVENT.test(n.title)).length;
+  $('newsNote').textContent = ev ? `${ev} mention market-moving events` : '';
+  $('news').innerHTML = S.news.filter(n => nowS() - n.t < 3 * 86400).map(n => { const isEv = EVENT.test(n.title);
+    return `<div class="nw">${isEv ? '<span class="chip ev">EVENT</span> ' : ''}<a href="${n.link}" target="_blank" rel="noopener">${n.title.replace(/</g, '&lt;')}</a><div class="note">${n.pub || ''} · ${n.t ? agoS(n.t) : ''}</div></div>`; }).join('') || '<div class="note">No headlines.</div>';
+}
+const agoS = t => { const s = nowS() - t; return s < 3600 ? Math.round(s / 60) + 'm ago' : s < 86400 ? Math.round(s / 3600) + 'h ago' : Math.round(s / 86400) + 'd ago'; };
+
+function renderReport() {
+  const R = S.report; if (!R) return;
+  const c = R.cur || {};
+  $('btStats').innerHTML = `<div>Walk-forward test: each of the last <b>${R.testDays}</b> trading days was predicted by a model trained only on the days <i>before</i> it (${R.nWins} windows over ${R.nDays} days in total).</div>
+    <div style="margin:10px 0;padding:10px;border-radius:8px;background:${c.acc >= 0.8 ? '#0f2a20' : '#2c1216'}">
+      <b>Confident calls (≥ ${pct(CFG.confThr)}, first ${CFG.confBy} min${CFG.confAuto ? ', auto' : ''}):</b>
+      <span class="num ${c.acc >= 0.8 ? 'up' : 'down'}" style="font-size:16px;font-weight:800">${pct(c.acc, 1)} right</span>
+      <div class="small muted">${c.n} calls in ${c.W} windows (${pct(c.n / c.W)}) · lock ${fmt(c.min, 1)} min in on average · ${sgn(c.pts)} $/share if traded</div></div>
+    <table><tr><th>Odds bar</th><th>Calls</th><th>Right</th><th>Avg min</th><th>$/share</th></tr>
+    ${R.thrTable.map(t => `<tr style="${t.thr === CFG.confThr ? 'background:#1d2a44' : ''}"><td>${pct(t.thr)}</td><td class="num">${t.n}</td><td class="num ${t.acc >= 0.8 ? 'up' : 'down'}">${pct(t.acc, 1)}</td><td class="num">${fmt(t.min, 1)}</td><td class="num">${sgn(t.pts, 1)}</td></tr>`).join('')}</table>
+    <table style="margin-top:8px"><tr><th></th><th>All indicators</th><th>Best model</th></tr>
+    <tr><td>Early call (${CFG.openAt} min in, odds ≥ ${pct(CFG.openMin)})</td><td class="num">${pct(R.earlyB.acc, 1)} <span class="muted">(${R.earlyB.n})</span></td><td class="num"><b>${pct(R.early.acc, 1)}</b> <span class="muted">(${R.early.n}/${R.early.W})</span></td></tr>
+    <tr><td>Call at 1:00, every window</td><td class="num">${pct(R.acc1B, 1)}</td><td class="num">${pct(R.acc1F, 1)}</td></tr>
+    <tr><td>Log loss (lower = better odds)</td><td class="num">${fmt(R.llB, 3)}</td><td class="num">${fmt(R.llF, 3)}</td></tr></table>
+    <p class="note">Best model = where SPY is vs the window open (with curve and time terms) + the previous 15 minutes. Adding the indicators made the odds ${R.llB > R.llF ? 'worse' : 'no better'} on unseen days, so they're shown for context but don't move the odds. SPY closed a window UP ${pct(R.upRate)} of the time. ~${c.n} calls is a small sample: expect a few points of luck either way.</p>`;
+  const w = S.base.w.slice(1).map((v, k) => ({ k: FEATS[S.base.cols[k]], v })).sort((a, b) => Math.abs(b.v) - Math.abs(a.v));
+  $('modelStats').innerHTML = `<table><tr><th>Indicator</th><th title="1 min into the window, how often its direction matched the window's result">Alone</th><th title="How much the all-indicators model leans on it">Weight</th></tr>` +
+    w.map(x => { const a = R.alone.find(y => y.k === x.k), h = a && a.hit;
+      return `<tr><td>${FNAME[x.k]}</td><td class="num ${h > 0.53 ? 'up' : h < 0.47 ? 'down' : 'muted'}">${pct(h, 1)}</td><td class="num">${sgn(x.v, 2)}</td></tr>`; }).join('') +
+    `</table><p class="note">"Alone" = how often that indicator pointed the right way 1 minute into a window (50% = coin flip). Weight sign: + means "above/up/rising → more likely UP". ${R.alone.find(a => a.k === 'vix') ? 'VIX is flipped: falling VIX counted as bullish.' : ''}</p>`;
+  $('dotM').className = 'dot ok'; $('modelPill').textContent = `Model · ${R.nWins} windows`;
+}
+
+/* ============================ surges, sounds ============================ */
+let actx = null;
+function chime(notes, type = 'triangle') {
+  try { actx = actx || new AudioContext(); if (actx.state === 'suspended') actx.resume(); const t0 = actx.currentTime;
+    notes.forEach((f, i) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = type; o.frequency.value = f;
+      const t = t0 + i * 0.13; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.2, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
+      o.connect(g).connect(actx.destination); o.start(t); o.stop(t + 0.45); }); } catch (_) {}
+}
+function checkSurge() {
+  const reg = S.bars.filter(b => isReg(b.time)); if (reg.length < 32) return;
+  const b = reg[reg.length - 2]; // last completed minute
+  if (S.surgeSeen.has(b.time) || nowS() - b.time > 150) return; S.surgeSeen.add(b.time);
+  const prev = reg.slice(-32, -2), av = prev.reduce((a, x) => a + x.volume, 0) / prev.length;
+  if (!av || b.volume < CFG.surge * av) return;
+  if (!CFG.whaleFx) return;
+  const buy = b.close >= b.open, el = document.createElement('div');
+  el.className = 'swim ' + (buy ? 'buy' : 'sell'); el.style.top = (18 + Math.random() * 55) + 'vh';
+  el.innerHTML = `<span class="lbl">${buy ? '▲ BUYERS' : '▼ SELLERS'} · ${(b.volume / av).toFixed(1)}× volume · ${(b.volume / 1e6).toFixed(2)}M sh</span><span class="fish" style="font-size:${clamp(40 + (b.volume / av) * 6, 40, 96)}px">🐋</span>`;
+  el.addEventListener('animationend', () => el.remove()); document.body.appendChild(el);
+  chime(buy ? [523, 659, 784] : [784, 659, 523], 'sine');
+}
+
+/* ============================ header, settings ============================ */
+function renderHeader() {
+  const t = nowS(), st = marketState(t), fresh = Date.now() - S.lastOK < 15000;
+  $('dotD').className = 'dot ' + (S.err > 3 ? 'bad' : fresh ? 'ok' : 'warn');
+  $('dataPill').textContent = S.err > 3 ? 'Data: reconnecting' : 'Yahoo data';
+  const stale = st === 'open' && S.bars.length && t - S.bars[S.bars.length - 1].time > 600;
+  $('dotS').className = 'dot ' + (st === 'open' && !stale ? 'ok' : st === 'closed' ? 'bad' : 'warn');
+  $('mktPill').textContent = stale ? 'No trading (holiday?)' : { open: 'Market open', pre: 'Pre-market', post: 'After hours', closed: 'Market closed' }[st];
+  $('clock').textContent = new Date().toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour12: true }) + ' ET';
+}
+function syncBtns() {
+  $('btnSound').textContent = CFG.sound ? '🔔 Alerts on' : '🔕 Alerts off'; $('btnSound').classList.toggle('on', CFG.sound);
+  $('btnWhale').textContent = CFG.whaleFx ? '🐋 Surges on' : '🐋 Surges off'; $('btnWhale').classList.toggle('on', CFG.whaleFx);
+}
+$('btnSound').onclick = () => { CFG.sound = !CFG.sound; saveCfg(); syncBtns(); if (CFG.sound) chime([659, 880]); };
+$('btnWhale').onclick = () => { CFG.whaleFx = !CFG.whaleFx; saveCfg(); syncBtns(); };
+$('btnSettings').onclick = () => { const s = $('settings'); s.style.display = s.style.display === 'block' ? 'none' : 'block';
+  $('cfgConf').value = Math.round(CFG.confThr * 100); $('cfgBy').value = CFG.confBy; $('cfgAuto').checked = CFG.confAuto; $('cfgSurge').value = CFG.surge; $('cfgDays').value = CFG.histDays; };
+$('cfgSave').onclick = () => { CFG.confAuto = $('cfgAuto').checked; CFG.confBy = clamp(Math.round(+$('cfgBy').value || 6), 1, 14);
+  if (!CFG.confAuto) CFG.confThr = clamp(+$('cfgConf').value / 100 || 0.85, 0.55, 0.99); CFG.surge = Math.max(2, +$('cfgSurge').value || 4);
+  CFG.histDays = clamp(Math.round(+$('cfgDays').value || 29), 5, 29); retune(); saveCfg(); $('settings').style.display = 'none'; };
+$('cfgClear').onclick = () => { if (!confirm('Clear the calls and confident-call records?')) return; S.calls = []; S.conf = []; saveCalls(); saveConf();
+  localStorage.setItem('spy15_since', String(Date.now())); renderCalls(); renderConf(); };
+document.addEventListener('click', () => { try { actx = actx || new AudioContext(); actx.resume(); } catch (_) {} }, { once: true });
+syncBtns();
+
+/* ============================ main loop ============================ */
+let lastRedraw = 0;
+function onBars(newBar) { if (newBar || Date.now() - lastRedraw > 1500) { redrawChart(false); lastRedraw = Date.now(); } if (newBar) { checkSurge(); renderReadings(); } }
+function tick() {
+  renderHeader();
+  try { renderSignal(); renderTop(); renderCalls(); renderConf(); } catch (e) { console.error(e); }
+}
+async function start() {
+  const prog = (msg, f) => { $('loadMsg').textContent = msg; $('loadBar').style.width = (f * 100) + '%'; };
+  try {
+    prog('Loading a month of 1-minute SPY bars…', 0.05);
+    S.bars = toBars((await api('/api/hist?sym=SPY&days=' + CFG.histDays)).bars);
+    prog('Loading QQQ and VIX for market context…', 0.35);
+    for (const s of ['QQQ', '^VIX']) S.ctx[s] = toBars((await api('/api/hist?sym=' + encodeURIComponent(s) + '&days=' + CFG.histDays)).bars);
+    prog('Loading daily SPY for the big-picture trend…', 0.55);
+    try { S.daily = toBars((await api('/api/daily?sym=SPY')).bars); } catch (_) {}
+    await pollSPY(); await pollCtx();
+    await train(prog);
+    backfill(); settle();
+  } catch (e) {
+    $('loadMsg').textContent = 'Could not load data: ' + e.message + '. Retrying in 10s…'; setTimeout(start, 10000); return;
+  }
+  $('overlay').style.display = 'none';
+  redrawChart(true); renderReadings(); renderRead(); tick(); pollNews();
+  setInterval(tick, 1000);
+  (async function loop() { for (;;) { const st = marketState(nowS()); await pollSPY(); await sleep(st === 'closed' ? 30000 : 2000); } })();
+  setInterval(async () => { await pollCtx(); rebuildCtxIdx(); renderRead(); }, 15000);
+  setInterval(() => { settle(); drawLevels(); }, 10000);
+  setInterval(pollNews, 300000);
+  setInterval(async () => { // retrain hourly on fresh bars (keeps the previous model for honest backfill)
+    if (marketState(nowS()) === 'open') return;
+    try { for (const s of ['QQQ', '^VIX']) S.ctx[s] = merge(S.ctx[s], toBars((await api('/api/hist?sym=' + encodeURIComponent(s) + '&days=' + CFG.histDays)).bars));
+      S.bars = merge(S.bars, toBars((await api('/api/hist?sym=SPY&days=' + CFG.histDays)).bars)); await train(() => {}); backfill(); settle(); } catch (_) {}
+  }, 3600e3);
+}
+start();
+</script>
+</body>
+</html>
